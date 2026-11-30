@@ -1,0 +1,35 @@
+{
+    "name": "lockfilealert",
+    "version": "1.0.1",
+    "description": "Upload lockfiles and SBOMs to LockFileAlert and fail CI builds on known vulnerabilities",
+    "keywords": [
+        "ci",
+        "lockfile",
+        "sbom",
+        "security",
+        "vulnerabilities"
+    ],
+    "homepage": "https://lockfilealert.com/docs/cli",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/lockfilealert/cli.git"
+    },
+    "bugs": {
+        "url": "https://github.com/lockfilealert/cli/issues"
+    },
+    "license": "MIT",
+    "bin": {
+        "lockfilealert": "lockfilealert.mjs"
+    },
+    "files": [
+        "lockfilealert.mjs",
+        "README.md"
+    ],
+    "type": "module",
+    "scripts": {
+        "test": "node --test"
+    },
+    "engines": {
+        "node": ">=18.17"
+    }
+}
