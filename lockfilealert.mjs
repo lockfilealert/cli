@@ -10,7 +10,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-export const VERSION = "1.0.1";
+export const VERSION = "1.0.2";
 const URL_BASE = "https://lockfilealert.com/api/v1/";
 
 const SEVERITIES = ["critical", "high", "medium", "low"];
@@ -288,8 +288,8 @@ async function upload({ api, target, options, failOn, args, cwd, stdout }) {
     }
 
     const endpoint = await target();
-    let passed = true;
     const results = [];
+    let status;
 
     for (const file of files) {
         const path = resolve(cwd, file);
@@ -304,29 +304,33 @@ async function upload({ api, target, options, failOn, args, cwd, stdout }) {
         }
 
         const isSbom = options.sbom || looksLikeSbom(contents);
-        const { status, body } = await api.post(
+        const response = await api.post(
             `${endpoint}/${isSbom ? "sbom" : "lockfile"}`,
             { fail_on: failOn, name: options.name ?? inventoryName(cwd, path) },
             contents,
         );
 
-        passed = passed && status !== 409;
-        results.push(body);
+        status = response.status;
+        results.push(response.body);
 
         if (!options.json) {
             stdout(
-                `${relative(cwd, path) || basename(path)}: ${body.components} packages (${body.format}), ${summary(body.vulnerabilities)}\n`,
+                `${relative(cwd, path) || basename(path)}: ${response.body.components} packages (${response.body.format})\n`,
             );
         }
     }
+
+    // The counts cover the whole application, so only the last response has every file
+    // up to date; earlier ones still count what the other files had before this run.
+    const last = results[results.length - 1];
+    const passed = status !== 409;
 
     if (options.json) {
         stdout(
             `${JSON.stringify(results.length === 1 ? results[0] : results, null, 2)}\n`,
         );
     } else {
-        const last = results[results.length - 1];
-
+        stdout(`Application: ${summary(last.vulnerabilities)}\n`);
         stdout(verdict(passed, failOn, last.url));
     }
 

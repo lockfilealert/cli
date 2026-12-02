@@ -1,6 +1,6 @@
 {
     "name": "lockfilealert",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Upload lockfiles and SBOMs to LockFileAlert and fail CI builds on known vulnerabilities",
     "keywords": [
         "ci",

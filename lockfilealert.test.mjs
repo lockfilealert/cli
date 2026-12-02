@@ -127,11 +127,40 @@ test("uploads every lockfile in the directory to the application of the token", 
     assert.equal(requests[1].url.searchParams.get("fail_on"), "critical");
     assert.equal(requests[1].url.searchParams.has("name"), false);
     assert.match(String(requests[1].body), /content-hash/);
-    assert.match(
-        out,
-        /composer\.lock: 3 packages \(composer\.lock\), no open vulnerabilities/,
-    );
+    assert.match(out, /composer\.lock: 3 packages \(composer\.lock\)\n/);
+    assert.match(out, /Application: no open vulnerabilities/);
     assert.match(out, /Passed: nothing open at critical or higher/);
+});
+
+test("judges the application after the last upload, when every file is up to date", async () => {
+    const cwd = await directory({
+        "composer.lock": '{"content-hash": "x", "packages": []}',
+        "package-lock.json": '{"lockfileVersion": 3}',
+    });
+    // The old package-lock.json still counts after the composer.lock upload.
+    const responses = [
+        [
+            409,
+            uploadSummary({
+                vulnerabilities: counts({ high: 27, total: 27 }),
+                passed: false,
+            }),
+        ],
+        [200, uploadSummary({ name: "package-lock.json" })],
+    ];
+
+    const { code, out } = await run(
+        ["upload", "--fail-on", "high", "--application", "42"],
+        {
+            "POST /api/v1/applications/42/lockfile": () => responses.shift(),
+        },
+        { cwd },
+    );
+
+    assert.equal(code, 0);
+    assert.doesNotMatch(out, /27/);
+    assert.match(out, /Application: no open vulnerabilities/);
+    assert.match(out, /Passed: nothing open at high or higher/);
 });
 
 test("exits with 1 when fail_on is reached, and sends SBOMs to the SBOM endpoint", async () => {
